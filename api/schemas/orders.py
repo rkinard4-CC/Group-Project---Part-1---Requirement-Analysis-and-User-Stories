@@ -38,3 +38,9 @@ class Order(OrderBase):
 
     class ConfigDict:
         from_attributes = True
+
+class GuestOrderCreate(BaseModel):
+    customer_name: str
+    order_type: str
+    promotion_id: Optional[int] = None
+    description: Optional[str] = None
