@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from fastapi import HTTPException, status, Response
-
+from .filter_menu_items import filter_menu
 from ..models import menu_items as model
 from ..models.order_details import OrderDetail
 from ..schemas import menu_items as schema
@@ -46,6 +46,9 @@ def read_one(db: Session, item_id: int):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                             detail="Could not load menu item")
 
+def read_filtered(db: Session, filters: schema.MenuItemFilter):
+    return filter_menu(db, filters)
+    
 
 def update(db: Session, item_id: int, request: schema.MenuItemUpdate):
     try:

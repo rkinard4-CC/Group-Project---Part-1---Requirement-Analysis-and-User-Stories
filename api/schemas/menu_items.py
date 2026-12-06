@@ -21,3 +21,11 @@ class MenuItemUpdate(BaseModel):
 
 class MenuItem(MenuItemBase):
     id: int
+
+class MenuItemFilter(BaseModel):
+    name: Optional[str] = None
+    category: Optional[str] = None
+    max_price: Optional[Decimal] = None
+    min_price: Optional[Decimal] = None
+    max_calories: Optional[int] = None
+    
