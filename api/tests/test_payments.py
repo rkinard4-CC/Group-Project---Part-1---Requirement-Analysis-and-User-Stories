@@ -17,7 +17,6 @@ from ..dependencies.database import get_db
 from ..models.payments import Payment
 from ..routers.payments import router as payments_router
 
-
 @pytest.fixture
 def db_session(mocker):
     mock_session = mocker.Mock()
