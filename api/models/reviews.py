@@ -7,6 +7,7 @@ class Review(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False)
+    menu_item_id = Column(Integer, ForeignKey("menu_items.id", ondelete="CASCADE"), nullable=False)
     rating = Column(Integer, nullable=False)
     review_text = Column(String(500), nullable=True)
     created_at = Column(DateTime, nullable=False, server_default=func.now())
