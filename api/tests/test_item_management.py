@@ -9,7 +9,7 @@ from sqlalchemy.pool import StaticPool
 
 from ..controllers import item_management as controller
 from ..dependencies.database import Base
-from ..models import model_loader 
+from ..models import model_loader
 from ..models import menu_items as model
 from ..models import order_details, orders
 from ..schemas import menu_items as schema
@@ -17,14 +17,12 @@ from ..schemas import menu_items as schema
 
 @pytest.fixture
 def db():
-    """A fresh in-memory SQLite database for each test, so tests never touch MySQL."""
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
 
-    # SQLite ignores foreign keys unless they are switched on.
     @event.listens_for(engine, "connect")
     def _enable_foreign_keys(dbapi_connection, _):
         dbapi_connection.execute("PRAGMA foreign_keys=ON")
@@ -39,7 +37,6 @@ def db():
 
 
 def make_item(db, name="Turkey Club", **overrides):
-    """Create a menu item through the controller and return it."""
     data = {
         "name": name,
         "description": "Turkey, bacon, lettuce, tomato",
@@ -51,9 +48,6 @@ def make_item(db, name="Turkey Club", **overrides):
     return controller.create(db, schema.MenuItemCreate(**data))
 
 
-# ---------------------------------------------------------------------------
-# create
-# ---------------------------------------------------------------------------
 
 def test_create_saves_item_and_assigns_id(db):
     item = make_item(db)
@@ -80,7 +74,6 @@ def test_create_duplicate_name_returns_409(db):
         make_item(db, name="BLT")
 
     assert exc.value.status_code == 409
-    # The failed insert was rolled back, so the session still works.
     assert db.query(model.MenuItem).count() == 1
 
 
@@ -92,13 +85,10 @@ def test_create_database_error_returns_500_and_rolls_back(mocker):
         controller.create(db, schema.MenuItemCreate(name="BLT", price=Decimal("6.50")))
 
     assert exc.value.status_code == 500
-    assert "connection lost" not in exc.value.detail  # no raw DB errors leak out
+    assert "connection lost" not in exc.value.detail
     db.rollback.assert_called_once()
 
 
-# ---------------------------------------------------------------------------
-# read_all / read_one
-# ---------------------------------------------------------------------------
 
 def test_read_all_empty_menu(db):
     assert controller.read_all(db) == []
@@ -129,9 +119,6 @@ def test_read_one_missing_item_returns_404(db):
     assert exc.value.status_code == 404
 
 
-# ---------------------------------------------------------------------------
-# update
-# ---------------------------------------------------------------------------
 
 def test_update_changes_only_fields_sent(db):
     item = make_item(db)
@@ -139,8 +126,8 @@ def test_update_changes_only_fields_sent(db):
     updated = controller.update(db, item.id, schema.MenuItemUpdate(price=Decimal("9.49")))
 
     assert updated.price == Decimal("9.49")
-    assert updated.name == "Turkey Club"  # untouched
-    assert updated.calories == 650        # untouched
+    assert updated.name == "Turkey Club"
+    assert updated.calories == 650
 
 
 def test_update_can_clear_optional_field(db):
@@ -155,7 +142,6 @@ def test_update_cannot_change_id(db):
     item = make_item(db)
     original_id = item.id
 
-    # MenuItemUpdate has no id field, so an id sent by a client is dropped.
     request = schema.MenuItemUpdate(**{"id": 500, "name": "Club Deluxe"})
     updated = controller.update(db, item.id, request)
 
@@ -180,10 +166,6 @@ def test_update_to_existing_name_returns_409(db):
     assert exc.value.status_code == 409
     assert controller.read_one(db, wrap.id).name == "Veggie Wrap"
 
-
-# ---------------------------------------------------------------------------
-# delete
-# ---------------------------------------------------------------------------
 
 def test_delete_removes_item(db):
     item = make_item(db)
@@ -213,7 +195,6 @@ def test_delete_item_used_in_an_order_returns_409(db):
         controller.delete(db, item.id)
 
     assert exc.value.status_code == 409
-    # The item and the order line are both untouched.
     assert controller.read_one(db, item.id) is not None
     detail = db.query(order_details.OrderDetail).one()
     assert detail.menu_item_id == item.id
