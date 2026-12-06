@@ -4,6 +4,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 from ..models.orders import Order
 from ..models.payments import Payment
+from .promos import apply_promo
 
 ZERO = Decimal("0.00")
 TWO_PLACES = Decimal("0.01")
@@ -34,17 +35,21 @@ def to_currency_decimal(val: object) -> Decimal:
 def sum_completed_payments(payment_records: list[Payment]) -> Decimal:
     total_paid = ZERO
     for payment_item in payment_records:
-        if payment_item.status == "completed":
+        if payment_item.transaction_status == "completed":
             item_amount = to_currency_decimal(payment_item.amount)
             total_paid = (total_paid + item_amount).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
         else:
             continue
     return total_paid
 
-def get_order_total(target_order: Order) -> Decimal:
+def get_order_total(db: Session, target_order: Order) -> Decimal:
     raw_total = getattr(target_order, "total_amount", None)
     order_total = to_currency_decimal(raw_total)
-    return order_total
+    promo = getattr(target_order, "promotion_id", None)
+    if promo:
+        return apply_promo (db, promo, order_total)
+    else:
+        return order_total
 
 def process_order_payment(
         db_session: Session,
@@ -71,7 +76,7 @@ def process_order_payment(
     else:
         pass
 
-    order_total = get_order_total(target_order)
+    order_total = get_order_total(db_session, target_order)
     existing_payments = (
         db_session.query(Payment).filter(Payment.order_id == order_id).all()
     )
@@ -97,10 +102,10 @@ def process_order_payment(
     new_payment = Payment(
         order_id = order_id,
         amount = payment_amount,
-        payment_method = cleaned_method,
-        status = "completed",
+        payment_type = cleaned_method,
+        transaction_status = "completed",
         transaction_ref = cleaned_ref,
-        created_at = datetime.now()
+        payment_date = datetime.now()
     )
 
     db_session.add(new_payment)
@@ -121,7 +126,7 @@ def get_order_payment_status(
     order_payments = (
         db_session.query(Payment).filter(Payment.order_id == order_id).order_by(Payment.id.asc()).all()
     )
-    order_total = get_order_total(target_order)
+    order_total = get_order_total(db_session, target_order)
     amount_paid = sum_completed_payments(order_payments)
     raw_balance = (order_total - amount_paid).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
 

@@ -1,24 +1,26 @@
-def filter_menu(db, category=None, name=None, min_price=None, max_price=None, max_calories=None):
+from ..schemas.menu_items import MenuItemFilter
+from ..models.menu_items import  MenuItem
+from sqlalchemy import func
+
+def filter_menu(db, filters: MenuItemFilter):
     
     query= db.query(MenuItem)
 
-    if category is not None:
-        query = query.filter(MenuItem.category == category)
+    if filters.category is not None:
+        query = query.filter(MenuItem.category == filters.category)
 
-    if name is not None:
-        name = name.lower()
+    if filters.name is not None:
+        name = filters.name.lower()
 
         query = query.filter(func.lower(MenuItem.name).contains(name))
     
-    if min_price is not None:
-        query = query.filter(MenuItem.price >= min_price)
+    if filters.min_price is not None:
+        query = query.filter(MenuItem.price >= filters.min_price)
 
-    if max_price is not None:
-        query = query.filter(MenuItem.price <= max_price)
+    if filters.max_price is not None:
+        query = query.filter(MenuItem.price <= filters.max_price)
 
-    if max_calories is not None:
-        query = query.filter(MenuItem.calories <= max_calories)
+    if filters.max_calories is not None:
+        query = query.filter(MenuItem.calories <= filters.max_calories)
     
     return query.all()
-
-def filter_menu()

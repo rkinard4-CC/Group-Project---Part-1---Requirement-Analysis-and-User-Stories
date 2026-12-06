@@ -15,8 +15,8 @@ class PaymentResponse(BaseModel):
     id: int
     order_id: int
     amount: Decimal
-    payment_method: str
-    status: str
+    payment_type: str
+    transaction_status: str
     transaction_ref: Optional[str] = None
     created_at: Optional[datetime] = None
 

@@ -3,6 +3,7 @@ from fastapi import HTTPException, status, Response
 from ..models import orders as model
 from sqlalchemy.exc import SQLAlchemyError
 from decimal import Decimal
+from .promos import check_if_valid
 import uuid
 
 
@@ -19,9 +20,13 @@ def create(db: Session, request):
     else:
         total_price = Decimal("0.00")
 
+
+    promo_id = getattr(request, "promotion_id", None)
+    promotion = check_if_valid(db, promo_id)
+
     new_item = model.Order(
         customer_id=getattr(request, "customer_id", None),
-        promotion_id=getattr(request, "promotion_id", None),
+        promotion_id= promotion.id,
         customer_name=request.customer_name,
         tracking_number=tracking_number,
         status="pending",
@@ -78,6 +83,8 @@ def update(db: Session, item_id, request):
         item = db.query(model.Order).filter(model.Order.id == item_id)
         if not item.first():
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Id not found!")
+        promo_id = getattr(request, "promotion_id", None)
+        promotion = check_if_valid(db, promo_id)
         update_data = request.model_dump(exclude_unset=True)
         item.update(update_data, synchronize_session=False)
         db.commit()
