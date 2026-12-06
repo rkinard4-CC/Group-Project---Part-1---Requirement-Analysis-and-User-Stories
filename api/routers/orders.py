@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, FastAPI, status, Response
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from ..controllers import orders as controller
 from ..schemas import orders as schema
-from ..dependencies.database import engine, get_db
+from ..dependencies.database import get_db
 
 router = APIRouter(
     tags=['Orders'],
@@ -10,7 +10,12 @@ router = APIRouter(
 )
 
 
-@router.post("/", response_model=schema.Order)
+@router.post("/guest", response_model=schema.Order, status_code=status.HTTP_201_CREATED)
+def create_guest_order(request: schema.GuestOrderCreate, db: Session = Depends(get_db)):
+    return controller.create_guest_order(db=db, request=request)
+
+
+@router.post("/", response_model=schema.Order, status_code=status.HTTP_201_CREATED)
 def create(request: schema.OrderCreate, db: Session = Depends(get_db)):
     return controller.create(db=db, request=request)
 

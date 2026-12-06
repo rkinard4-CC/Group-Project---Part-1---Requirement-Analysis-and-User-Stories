@@ -1,4 +1,5 @@
-from sqlalchemy import Column, DateTime, DECIMAL, ForeignKey, Integer, String, func
+from datetime import datetime
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, Numeric, String
 from sqlalchemy.orm import relationship
 from ..dependencies.database import Base
 
@@ -13,4 +14,4 @@ class Payment(Base):
     amount = Column(DECIMAL(20, 2), nullable=False)
     payment_date = Column(DateTime, nullable=False, server_default=func.now())
 
-    order = relationship("Order", back_populates="payment")
+    order = relationship("Order")
