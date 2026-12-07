@@ -1,7 +1,6 @@
 from . import orders, order_details, kitchen_queue, menu_items, promos, payments, sales_analytics
 
 
-
 def load_routes(app):
     app.include_router(orders.router)
     app.include_router(order_details.router)
